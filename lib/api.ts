@@ -1,4 +1,5 @@
 import api from "./axios";
+import type { TripAsset, TripPayload } from "./trip-form";
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
 export const authApi = {
@@ -41,39 +42,23 @@ export const tripsApi = {
 
   getById: (id: string) => api.get(`/trips/${id}`),
 
-  create: (data: FormData) =>
-    api.post("/trips", data, {
-      headers: { "Content-Type": "multipart/form-data" },
-    }),
+  create: (data: TripPayload) => api.post("/trips", data),
 
-  update: (id: string, data: FormData) =>
-    api.patch(`/trips/${id}`, data, {
-      headers: { "Content-Type": "multipart/form-data" },
-    }),
+  update: (id: string, data: TripPayload) => api.patch(`/trips/${id}`, data),
+
+  duplicate: (id: string) => api.post(`/trips/${id}/duplicate`),
 
   delete: (id: string) => api.delete(`/trips/${id}`),
 
-  addTimeSlot: (
-    tripId: string,
-    dayNumber: number,
-    data: FormData
-  ) =>
-    api.post(`/trips/${tripId}/days/${dayNumber}/timeslots`, data, {
+  /** Stores a hero image or attachment; save the returned asset as part of the trip */
+  uploadAsset: async (file: File): Promise<TripAsset> => {
+    const data = new FormData();
+    data.append("file", file);
+    const res = await api.post("/trips/assets", data, {
       headers: { "Content-Type": "multipart/form-data" },
-    }),
-
-  updateTimeSlot: (
-    tripId: string,
-    dayNumber: number,
-    slotId: string,
-    data: FormData
-  ) =>
-    api.patch(`/trips/${tripId}/days/${dayNumber}/timeslots/${slotId}`, data, {
-      headers: { "Content-Type": "multipart/form-data" },
-    }),
-
-  deleteTimeSlot: (tripId: string, dayNumber: number, slotId: string) =>
-    api.delete(`/trips/${tripId}/days/${dayNumber}/timeslots/${slotId}`),
+    });
+    return res.data.data.asset;
+  },
 };
 
 // ── Travelers ─────────────────────────────────────────────────────────────────

@@ -5,6 +5,8 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { ChevronRight, Pencil } from "lucide-react";
 import { tripsApi } from "@/lib/api";
+import { findCountry } from "@/lib/countries";
+import { formatDate, formatDateWithWeekday } from "@/lib/dates";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -63,19 +65,20 @@ export default function TripDetailPage() {
           <div className="flex items-start justify-between">
             <div>
               <h2 className="text-xl font-semibold">{trip.name}</h2>
-              <p className="text-gray-500 text-sm">{trip.fromCountry} → {trip.toCountry}</p>
+              <p className="text-gray-500 text-sm">{(trip.countries as string[])
+                .map((c) => `${findCountry(c)?.flag ?? ""} ${c}`.trim())
+                .join(" · ")}</p>
             </div>
-            <Badge className={trip.status === "Ongoing" ? "bg-amber-100 text-amber-700" : "bg-green-100 text-green-700"} variant="outline">
+            <Badge className={trip.status === "Ongoing" ? "bg-amber-100 text-amber-700" : trip.status === "End" ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-700"} variant="outline">
               {trip.status}
             </Badge>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-4 border-t">
             {[
-              { label: "Start Date", value: new Date(trip.startDate).toLocaleDateString() },
-              { label: "End Date", value: new Date(trip.endDate).toLocaleDateString() },
-              { label: "Departure", value: new Date(trip.departureDate).toLocaleDateString() },
-              { label: "Time", value: trip.departureTime },
+              { label: "Start Date", value: formatDate(trip.startDate) || "-" },
+              { label: "End Date", value: formatDate(trip.endDate) || "-" },
+              { label: "Departure Time", value: trip.departureTime || "-" },
             ].map(({ label, value }) => (
               <div key={label}>
                 <p className="text-xs text-gray-400 mb-0.5">{label}</p>
@@ -103,7 +106,7 @@ export default function TripDetailPage() {
               {trip.itinerary.map((day: Record<string, unknown>) => (
                 <div key={day.dayNumber as number} className="border rounded-lg p-3">
                   <p className="font-medium text-sm mb-1">
-                    Day {day.dayNumber as number} — {new Date(day.date as string).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", year: "numeric" })}
+                    Day {day.dayNumber as number} — {formatDateWithWeekday(day.date as string)}
                   </p>
                   {(day.timeSlots as unknown[]).length === 0 ? (
                     <p className="text-xs text-gray-400">No time slots</p>

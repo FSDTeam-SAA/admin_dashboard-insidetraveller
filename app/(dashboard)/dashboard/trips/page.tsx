@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Search, Filter, Eye, Pencil, Trash2 } from "lucide-react";
+import { Copy, Plus, Search, Filter, Eye, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { tripsApi } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -12,18 +13,24 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Pagination } from "@/components/shared/pagination";
 import { DeleteDialog } from "@/components/shared/delete-dialog";
 import { ManagedImage } from "@/components/shared/managed-image";
+import { formatDate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
 const STATUS_TABS: { label: string; value: string; activeClass: string }[] = [
   { label: "All", value: "All", activeClass: "bg-[#313847] text-white" },
   { label: "End", value: "End", activeClass: "bg-green-100 text-green-700 border border-green-300" },
   { label: "Ongoing", value: "Ongoing", activeClass: "bg-amber-100 text-amber-700 border border-amber-300" },
+  { label: "Draft", value: "Draft", activeClass: "bg-gray-100 text-gray-700 border border-gray-300" },
 ];
 
-const fmt = (d: string) =>
-  new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" });
+const STATUS_BADGES: Record<string, string> = {
+  End: "bg-green-50 text-green-600 border-green-200",
+  Ongoing: "bg-amber-50 text-amber-600 border-amber-200",
+  Draft: "bg-gray-50 text-gray-600 border-gray-300",
+};
 
 export default function TripsPage() {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
@@ -42,6 +49,16 @@ export default function TripsPage() {
       toast.success("Trip deleted successfully");
       queryClient.invalidateQueries({ queryKey: ["trips"] });
       setDeleteId(null);
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const duplicateMutation = useMutation({
+    mutationFn: (id: string) => tripsApi.duplicate(id),
+    onSuccess: (res) => {
+      toast.success("Trip duplicated. The copy is a draft until you publish it.");
+      queryClient.invalidateQueries({ queryKey: ["trips"] });
+      router.push(`/dashboard/trips/${res.data.data.trip._id}/edit`);
     },
     onError: (err: Error) => toast.error(err.message),
   });
@@ -109,9 +126,7 @@ export default function TripsPage() {
           <span
             className={cn(
               "inline-flex items-center gap-2 px-3 py-1 rounded-md text-xs font-medium border",
-              status === "End"
-                ? "bg-green-100 text-green-700 border-green-300"
-                : "bg-amber-100 text-amber-700 border-amber-300"
+              STATUS_BADGES[status]
             )}
           >
             {status}
@@ -162,17 +177,15 @@ export default function TripsPage() {
                         </div>
                       )}
                     </td>
-                    <td className="px-4 py-3 font-medium text-gray-800">{trip.name as string}</td>
-                    <td className="px-4 py-3 text-gray-700">{trip.toCountry as string}</td>
-                    <td className="px-4 py-3 text-gray-700">{fmt(trip.startDate as string)}</td>
-                    <td className="px-4 py-3 text-gray-700">{fmt(trip.endDate as string)}</td>
+                    <td className="px-4 py-3 font-medium text-gray-800">{(trip.name as string) || "Untitled trip"}</td>
+                    <td className="px-4 py-3 text-gray-700">{(trip.countries as string[]).join(", ") || "-"}</td>
+                    <td className="px-4 py-3 text-gray-700">{formatDate(trip.startDate as string | null) || "-"}</td>
+                    <td className="px-4 py-3 text-gray-700">{formatDate(trip.endDate as string | null) || "-"}</td>
                     <td className="px-4 py-3">
                       <span
                         className={cn(
-                          "inline-flex items-center px-3 py-1 rounded-md text-xs font-medium",
-                          trip.status === "Ongoing"
-                            ? "bg-amber-50 text-amber-600 border border-amber-200"
-                            : "bg-green-50 text-green-600 border border-green-200"
+                          "inline-flex items-center px-3 py-1 rounded-md text-xs font-medium border",
+                          STATUS_BADGES[trip.status as string]
                         )}
                       >
                         {trip.status as string}
@@ -186,6 +199,15 @@ export default function TripsPage() {
                         <Link href={`/dashboard/trips/${trip._id as string}/edit`} aria-label="Edit">
                           <Pencil size={18} className="text-gray-600 hover:text-[#313847]" />
                         </Link>
+                        <button
+                          onClick={() => duplicateMutation.mutate(trip._id as string)}
+                          disabled={duplicateMutation.isPending}
+                          className="text-gray-600 hover:text-[#313847] disabled:opacity-50"
+                          title="Duplicate Trip"
+                          aria-label="Duplicate Trip"
+                        >
+                          <Copy size={18} />
+                        </button>
                         <button
                           onClick={() => setDeleteId(trip._id as string)}
                           className="text-red-500 hover:text-red-600"

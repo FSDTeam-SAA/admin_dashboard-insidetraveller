@@ -55,7 +55,7 @@ export function Sidebar({ onClose }: SidebarProps) {
       <div className="flex flex-col h-full bg-[#1e2535] text-white w-[210px]">
         {/* Logo */}
         <div className="flex items-center justify-between px-5 py-6 border-b border-white/10">
-          <BrandLogo className="h-9 w-auto max-w-[136px]" priority />
+          <BrandLogo className="h-10 w-auto" priority />
           {onClose && (
             <button onClick={onClose} className="lg:hidden text-white/60 hover:text-white">
               <X size={20} />

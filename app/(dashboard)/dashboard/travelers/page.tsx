@@ -6,6 +6,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Search, Pencil, Trash2, EyeOff, Eye, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { travelersApi } from "@/lib/api";
+import { formatDate } from "@/lib/dates";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -115,9 +116,7 @@ export default function TravelersPage() {
                     <td className="px-4 py-3">{t.email as string}</td>
                     <td className="px-4 py-3">{(t.cpf as string) || "-"}</td>
                     <td className="px-4 py-3">
-                      {t.dateOfBirth
-                        ? new Date(t.dateOfBirth as string).toLocaleDateString("en-GB")
-                        : "-"}
+                      {formatDate(t.dateOfBirth as string | null) || "-"}
                     </td>
                     <td className="px-4 py-3">
                       <PasswordCell

@@ -10,6 +10,7 @@ import { travelersApi } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { DateInput } from "@/components/shared/date-input";
 
 export default function CreateTravelerPage() {
   const router = useRouter();
@@ -126,7 +127,7 @@ export default function CreateTravelerPage() {
           </div>
           <div className="space-y-1.5">
             <Label>Date of Birth*</Label>
-            <Input type="date" value={dateOfBirth} onChange={(e) => setDateOfBirth(e.target.value)} />
+            <DateInput aria-label="Date of birth" value={dateOfBirth} onChange={setDateOfBirth} />
           </div>
           <div className="space-y-1.5">
             <Label>Password</Label>

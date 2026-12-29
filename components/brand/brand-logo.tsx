@@ -14,8 +14,8 @@ interface BrandLogoProps {
 const variantMap = {
   full: {
     src: BRAND.logoSrc,
-    width: 158,
-    height: 48,
+    width: 683,
+    height: 197,
   },
   mark: {
     src: BRAND.markSrc,
